@@ -9,7 +9,6 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import 'dart_wing/core/globals.dart';
 import 'dart_wing/core/persistent_storage.dart';
-import 'dart_wing/network/network_clients.dart';
 import 'dart_wing/network/paper_trail.dart';
 import 'dart_wing_mobile_global.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
@@ -73,7 +72,6 @@ Future<void> main() async {
       .then((PackageInfo packageInfo) {
         //NetworkClients.appSettings.defaultLocation = 'SGX';
         Globals.applicationInfo.version = packageInfo.version;
-        NetworkClients.qaModeEnabled = !bool.fromEnvironment('dart.vm.product');
 
         return PersistentStorage.getAppId();
       })

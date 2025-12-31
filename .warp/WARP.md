@@ -1,4 +1,4 @@
-# Project Rules for appDartwing
+# Project Rules for dartwing-app
 
 ## Environment Files (.env)
 

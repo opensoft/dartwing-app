@@ -659,15 +659,6 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
         enableKeyboardListener: false, // Disable to allow touch events on gateway selector
         body: Column(
           children: [
-            Visibility(
-              visible: Globals.qaModeEnabled,
-              child: const SizedBox(
-                child: Text(
-                  'QA',
-                  style: TextStyle(fontSize: 30, color: Colors.red),
-                ),
-              ),
-            ),
             const SizedBox(height: 20),
             SvgPicture.asset(
               'lib/dart_wing/gui/images/dart_wing_icon.svg',
