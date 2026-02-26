@@ -1,0 +1,70 @@
+name: Mobile Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - develop
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: recursive
+          token: ${{ secrets.SUBMODULE_TOKEN || secrets.SUBMODULES_TOKEN || github.token }}
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Read app version
+        id: app_version
+        shell: bash
+        run: |
+          raw_version="$(grep -m1 '^version:' pubspec.yaml | awk '{print $2}')"
+          if [ -z "$raw_version" ]; then
+            echo "Unable to read version from pubspec.yaml"
+            exit 1
+          fi
+
+          app_version="${raw_version%%+*}"
+          app_version_sanitized="${app_version//./_}"
+
+          echo "version=$app_version" >> "$GITHUB_OUTPUT"
+          echo "artifact_version=$app_version_sanitized" >> "$GITHUB_OUTPUT"
+
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dart_wing_mobile_apk_v${{ steps.app_version.outputs.artifact_version }}
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+
+  # Placeholder for future extension once Apple signing assets are configured.
+  build-ios:
+    if: ${{ false }}
+    runs-on: macos-latest
+    steps:
+      - name: iOS build placeholder
+        run: echo "Enable this job after iOS certificates/provisioning are configured."
