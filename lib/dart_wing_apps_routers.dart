@@ -6,10 +6,11 @@ import 'package:dart_wing_mobile/login_with_email_page.dart';
 import 'package:dart_wing_mobile/personal_info_page.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:get_it/get_it.dart';
 
-import 'dart_wing/core/globals.dart';
+import 'dart_wing/core/app_state.dart';
+import 'dart_wing/core/logging/i_logger.dart';
 import 'dart_wing/gui/base_apps_routers.dart';
-import 'dart_wing/network/paper_trail.dart';
 import 'home_page.dart';
 import 'login_page.dart';
 import 'otp_login_page.dart';
@@ -34,8 +35,8 @@ class DartWingAppsRouters extends BaseAppsRouters {
 
   @override
   Route<dynamic> generateRouters(RouteSettings settings) {
-    PaperTrailClient.sendInfoMessageToPaperTrail(
-        "App version: ${Globals.applicationInfo.version} ${kIsWeb ? "WEB" : Platform.operatingSystem.toUpperCase()}, Page: ${settings.name}${settings.arguments != null && settings.arguments.toString().length < 200 ? ", arguments: ${settings.arguments}" : ""}");
+    GetIt.I<ILogger>().info(
+        "App version: ${GetIt.I<AppState>().applicationInfo.version} ${kIsWeb ? "WEB" : Platform.operatingSystem.toUpperCase()}, Page: ${settings.name}${settings.arguments != null && settings.arguments.toString().length < 200 ? ", arguments: ${settings.arguments}" : ""}");
     switch (settings.name) {
       case loginPage:
         return MaterialPageRoute(builder: (_) => const LoginPage());

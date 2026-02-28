@@ -5,31 +5,53 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:get_it/get_it.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
-import 'dart_wing/core/globals.dart';
+import 'dart_wing/core/app_state.dart';
+import 'dart_wing/core/auth/auth_config.dart';
+import 'dart_wing/core/auth/i_auth_service.dart';
+import 'dart_wing/core/auth/keycloak_auth_service.dart';
+import 'dart_wing/core/di/service_locator.dart';
+import 'dart_wing/core/logging/i_logger.dart';
 import 'dart_wing/core/persistent_storage.dart';
-import 'dart_wing/network/network_clients.dart';
+import 'dart_wing/gui/theme/dartwing_theme.dart';
+import 'dart_wing/network/network_service.dart';
 import 'dart_wing/network/paper_trail.dart';
-import 'dart_wing_mobile_global.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
+
+const keycloakAuthConfig = AuthConfig(
+  issuer: 'https://qa.keycloak.tech-corps.com/realms/DartWing',
+  clientId: 'dartwingmobile',
+  redirectUri: 'com.opensoft.dartwing://login-callback',
+  postLogoutRedirectUri: 'com.opensoft.dartwing://login-callback',
+  scopes: <String>['openid', 'profile', 'email', 'offline_access'],
+);
 
 Future<void> main() async {
   runZonedGuarded(() async {
     WidgetsFlutterBinding.ensureInitialized();
+
+    // Register auth service in DI before framework init
+    final getIt = GetIt.I;
+    getIt.registerSingleton<IAuthService>(
+      KeycloakAuthService(config: keycloakAuthConfig),
+    );
+
+    // Initialize framework DI (AppState, ILogger, NetworkService, etc.)
+    DartwingServiceLocator.init();
+
     try {
-      await DartWingAppGlobals.authService.initialize();
+      await getIt<IAuthService>().initialize();
     } catch (error, stackTrace) {
-      PaperTrailClient.sendWarningMessageToPaperTrail(
-        'Auth init failed: $error',
-      );
+      getIt<ILogger>().warning('Auth init failed: $error');
       debugPrint('Auth init failed: $error');
       debugPrintStack(stackTrace: stackTrace);
     }
 
     SystemChrome.setSystemUIOverlayStyle(
       const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent, // transparent status bar
+        statusBarColor: Colors.transparent,
       ),
     );
 
@@ -39,21 +61,14 @@ Future<void> main() async {
     await SentryFlutter.init(
     (options) {
       options.dsn = 'https://f1cdc172a791f976c197b2da752313a5@o4510245301583872.ingest.us.sentry.io/4510245303222272';
-      // Adds request headers and IP for users, for more info visit:
-      // https://docs.sentry.io/platforms/dart/guides/flutter/data-management/data-collected/
       options.sendDefaultPii = true;
       options.enableLogs = true;
-      // Set tracesSampleRate to 1.0 to capture 100% of transactions for tracing.
-      // We recommend adjusting this value in production.
       options.tracesSampleRate = 1.0;
-      // The sampling rate for profiling is relative to tracesSampleRate
-      // Setting to 1.0 will profile 100% of sampled transactions:
       options.profilesSampleRate = 1.0;
-      // Configure Session Replay
       options.replay.sessionSampleRate = 0.1;
       options.replay.onErrorSampleRate = 1.0;
     },
-    appRunner: () => runApp(SentryWidget(child: 
+    appRunner: () => runApp(SentryWidget(child:
       EasyLocalization(
         supportedLocales: const [Locale('en'), Locale('de')],
         path: 'lib/dart_wing/localization',
@@ -63,17 +78,16 @@ Future<void> main() async {
       ),
     )),
   );
-  // TODO: Remove this line after sending the first sample event to sentry.
   await Sentry.captureException(StateError('This is a sample exception.'));
   }, (e, s) => PaperTrailClient.sendWarningMessageToPaperTrail(e.toString()));
 
-  Globals.applicationInfo.appName = 'DartWing-Mobile';
+  final appState = GetIt.I<AppState>();
+  appState.applicationInfo.appName = 'DartWing-Mobile';
 
   PackageInfo.fromPlatform()
       .then((PackageInfo packageInfo) {
-        //NetworkClients.appSettings.defaultLocation = 'SGX';
-        Globals.applicationInfo.version = packageInfo.version;
-        NetworkClients.qaModeEnabled = !bool.fromEnvironment('dart.vm.product');
+        appState.applicationInfo.version = packageInfo.version;
+        GetIt.I<NetworkService>().qaModeEnabled = !bool.fromEnvironment('dart.vm.product');
 
         return PersistentStorage.getAppId();
       })
@@ -82,7 +96,7 @@ Future<void> main() async {
           appId = DateFormat('yyMMddhhmmSSS').format(DateTime.now());
           PersistentStorage.saveAppId(appId);
         }
-        Globals.applicationInfo.appId = appId;
+        appState.applicationInfo.appId = appId;
       });
 }
 
@@ -92,8 +106,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      //navigatorKey: navigatorKey,
-      title: Globals.applicationInfo.appName,
+      title: GetIt.I<AppState>().applicationInfo.appName,
       initialRoute: DartWingAppsRouters.loginPage,
       onGenerateRoute: DartWingAppsRouters().generateRouters,
       localizationsDelegates: context.localizationDelegates,
@@ -101,11 +114,10 @@ class MyApp extends StatelessWidget {
       locale: context.locale,
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        //colorScheme: ColorScheme.fromSeed(
-        //  surface: const Color.fromRGBO(11, 32, 79, 110),
-        //  seedColor: const Color.fromRGBO(11, 32, 79, 110),
-        //),
         useMaterial3: true,
+        extensions: const <ThemeExtension>[
+          DartwingTheme.defaultTheme,
+        ],
       ),
     );
   }

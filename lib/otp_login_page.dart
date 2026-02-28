@@ -1,11 +1,10 @@
 import 'dart:core';
 
 import 'package:dart_wing_mobile/dart_wing_apps_routers.dart';
-import 'package:email_validator/email_validator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 
-import 'dart_wing/gui/widgets/base_colors.dart';
+import 'dart_wing/gui/theme/dartwing_theme.dart';
 import 'dart_wing/gui/widgets/base_scaffold.dart';
 
 class OtpLoginPage extends StatefulWidget {
@@ -40,10 +39,12 @@ class _OtpLoginPageState extends State<OtpLoginPage> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = DartwingTheme.of(context);
+
     return BaseScaffold(
       loadingOverlayEnabled: _loadingOverlayEnabled,
       appBar: AppBar(
-        backgroundColor: BaseColors.lightBackgroundColor,
+        backgroundColor: theme.lightBackgroundColor,
         title: Row(children: [
           Expanded(
               child:
@@ -66,11 +67,8 @@ class _OtpLoginPageState extends State<OtpLoginPage> {
               keyboardType: TextInputType.numberWithOptions(decimal: true),
               controller: _textController,
               maxLength: _onpCodeLength,
-              //style: const TextStyle(color: Colors.white),
               decoration: InputDecoration(
-                //labelStyle: const TextStyle(color: Colors.grey),
                 hintText: "OTP",
-                //hintStyle: const TextStyle(color: Colors.white24),
                 errorText: _errorMessage,
                 border: const OutlineInputBorder(),
               ),
@@ -88,7 +86,6 @@ class _OtpLoginPageState extends State<OtpLoginPage> {
                     onPressed: _errorMessage == null &&
                             _textController.text.isNotEmpty
                         ? () {
-                            // TODO: check OTP and went to next page
                             Navigator.of(context)
                                 .pushNamed(DartWingAppsRouters.addUserInfoPage);
                           }

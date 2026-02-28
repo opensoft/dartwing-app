@@ -1,16 +1,17 @@
 import 'dart:core';
 
-import 'package:dart_wing_mobile/dart_wing/gui/notification.dart';
-import 'package:dart_wing_mobile/dart_wing/network/network_clients.dart';
 import 'package:dart_wing_mobile/dart_wing_apps_routers.dart';
 import 'package:email_validator/email_validator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_multi_formatter/formatters/masked_input_formatter.dart';
+import 'package:get_it/get_it.dart';
 
-import 'dart_wing/core/globals.dart';
-import 'dart_wing/gui/widgets/base_colors.dart';
+import 'dart_wing/core/app_state.dart';
+import 'dart_wing/gui/notification.dart';
+import 'dart_wing/gui/theme/dartwing_theme.dart';
 import 'dart_wing/gui/widgets/base_scaffold.dart';
 import 'dart_wing/network/dart_wing/data/user.dart';
+import 'dart_wing/network/interfaces/i_dart_wing_api.dart';
 
 class AddUserInfoPage extends StatefulWidget {
   const AddUserInfoPage({super.key});
@@ -21,15 +22,18 @@ class AddUserInfoPage extends StatefulWidget {
 
 class _AddUserInfoPageState extends State<AddUserInfoPage> {
   bool _loadingOverlayEnabled = false;
-  final TextEditingController _firstNameController = TextEditingController(
-      text: Globals.applicationInfo.username.split(" ").first);
-  final TextEditingController _lastNameController = TextEditingController(
-      text: Globals.applicationInfo.username.split(" ").last);
-  final TextEditingController _emailController =
-      TextEditingController(text: Globals.applicationInfo.userEmail);
+  final _focusNode = FocusNode();
+
+  AppState get _appState => GetIt.I<AppState>();
+
+  late final TextEditingController _firstNameController = TextEditingController(
+      text: _appState.applicationInfo.username.split(" ").first);
+  late final TextEditingController _lastNameController = TextEditingController(
+      text: _appState.applicationInfo.username.split(" ").last);
+  late final TextEditingController _emailController =
+      TextEditingController(text: _appState.applicationInfo.userEmail);
   final TextEditingController _cellPhoneController = TextEditingController();
   String? _errorMessage;
-  final _focusNode = FocusNode();
 
   _checkEmailAddress(String email) {
     if (EmailValidator.validate(email)) {
@@ -49,10 +53,12 @@ class _AddUserInfoPageState extends State<AddUserInfoPage> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = DartwingTheme.of(context);
+
     return BaseScaffold(
       loadingOverlayEnabled: _loadingOverlayEnabled,
       appBar: AppBar(
-        backgroundColor: BaseColors.lightBackgroundColor,
+        backgroundColor: theme.lightBackgroundColor,
         title: Row(children: [
           Expanded(
               child: Text("Welcome to DartWing", textAlign: TextAlign.center)),
@@ -72,14 +78,10 @@ class _AddUserInfoPageState extends State<AddUserInfoPage> {
                 child: Padding(
                     padding: const EdgeInsets.all(10),
                     child: TextFormField(
-                      //keyboardType: TextInputType.emailAddress,
                       controller: _firstNameController,
-                      //style: const TextStyle(color: Colors.white),
                       decoration: InputDecoration(
                         labelText: "First Name",
-                        //labelStyle: const TextStyle(color: Colors.grey),
                         hintText: "[Firstname]",
-                        //hintStyle: const TextStyle(color: Colors.white24),
                         border: const OutlineInputBorder(),
                       ),
                     ))),
@@ -87,14 +89,10 @@ class _AddUserInfoPageState extends State<AddUserInfoPage> {
                 child: Padding(
                     padding: const EdgeInsets.all(10),
                     child: TextFormField(
-                      //keyboardType: TextInputType.emailAddress,
                       controller: _lastNameController,
-                      //style: const TextStyle(color: Colors.white),
                       decoration: InputDecoration(
                         labelText: "Last Name",
-                        //labelStyle: const TextStyle(color: Colors.grey),
                         hintText: "[Lastname]",
-                        //hintStyle: const TextStyle(color: Colors.white24),
                         border: const OutlineInputBorder(),
                       ),
                     ))),
@@ -104,12 +102,9 @@ class _AddUserInfoPageState extends State<AddUserInfoPage> {
                     child: TextFormField(
                       keyboardType: TextInputType.emailAddress,
                       controller: _emailController,
-                      //style: const TextStyle(color: Colors.white),
                       decoration: InputDecoration(
                         labelText: "Personal Email",
-                        //labelStyle: const TextStyle(color: Colors.grey),
                         hintText: "E-mail",
-                        //hintStyle: const TextStyle(color: Colors.white24),
                         errorText: _errorMessage,
                         border: const OutlineInputBorder(),
                       ),
@@ -129,9 +124,7 @@ class _AddUserInfoPageState extends State<AddUserInfoPage> {
                       ],
                       decoration: InputDecoration(
                         labelText: "Cell Phone",
-                        //labelStyle: const TextStyle(color: Colors.grey),
                         hintText: "[Cell Phone]",
-                        //hintStyle: const TextStyle(color: Colors.white24),
                         border: const OutlineInputBorder(),
                       ),
                     ))),
@@ -154,7 +147,7 @@ class _AddUserInfoPageState extends State<AddUserInfoPage> {
                             if (_cellPhoneController.text.isNotEmpty) {
                               user.phoneNumber = _cellPhoneController.text;
                             }
-                            NetworkClients.dartWingApi
+                            GetIt.I<IDartWingApi>()
                                 .createUser(user)
                                 .then((user) {
                               Navigator.of(context).pop(user);

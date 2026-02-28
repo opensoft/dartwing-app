@@ -5,7 +5,7 @@ import 'package:sidebarx/sidebarx.dart';
 import 'package:upgrader/upgrader.dart';
 
 import 'dart_wing/gui/base_apps_routers.dart';
-import 'dart_wing/gui/widgets/base_colors.dart';
+import 'dart_wing/gui/theme/dartwing_theme.dart';
 import 'dart_wing/gui/widgets/base_scaffold.dart';
 import 'dart_wing_apps_routers.dart';
 
@@ -31,16 +31,13 @@ class _HomePageState extends State<HomePage> {
     ];
   }
 
-  Widget _bottomTabMenu() {
+  Widget _bottomTabMenu(BuildContext context) {
+    final theme = DartwingTheme.of(context);
     return Container(
-      color: BaseColors.lightBackgroundColor,
+      color: theme.lightBackgroundColor,
       child: TabBar(
-        //labelColor: Colors.white,
-        //unselectedLabelColor: Colors.white70,
         indicatorSize: TabBarIndicatorSize.tab,
         indicatorPadding: const EdgeInsets.all(5.0),
-        //indicatorColor: Colors.blue,
-        //labelStyle: TextStyle(fontSize: 12),
         tabs: _tabs(),
       ),
     );
@@ -93,7 +90,7 @@ class _HomePageState extends State<HomePage> {
           pageTitle: widget.pageTitle,
           defaultAppMenuEnabled: true,
           onPostLogout: () {},
-          bottomNavigatorBar: _bottomTabMenu(),
+          bottomNavigatorBar: _bottomTabMenu(context),
           additionalSidebarXItems: [
             SidebarXItem(
               icon: Icons.account_circle_outlined,

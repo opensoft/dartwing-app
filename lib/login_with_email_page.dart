@@ -5,7 +5,7 @@ import 'package:email_validator/email_validator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 
-import 'dart_wing/gui/widgets/base_colors.dart';
+import 'dart_wing/gui/theme/dartwing_theme.dart';
 import 'dart_wing/gui/widgets/base_scaffold.dart';
 
 class LoginWithEmailPage extends StatefulWidget {
@@ -17,12 +17,9 @@ class LoginWithEmailPage extends StatefulWidget {
 
 class _LoginWithEmailPageState extends State<LoginWithEmailPage> {
   bool _loadingOverlayEnabled = false;
-  final TextEditingController _textController =
-      TextEditingController(text: "Amanda Doe");
   final TextEditingController _emailController = TextEditingController();
   String? _errorMessage;
   final _focusNode = FocusNode();
-  String? _errorMessageCompanyName;
 
   _checkEmailAddress(String email) {
     if (EmailValidator.validate(email)) {
@@ -42,10 +39,12 @@ class _LoginWithEmailPageState extends State<LoginWithEmailPage> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = DartwingTheme.of(context);
+
     return BaseScaffold(
       loadingOverlayEnabled: _loadingOverlayEnabled,
       appBar: AppBar(
-        backgroundColor: BaseColors.lightBackgroundColor,
+        backgroundColor: theme.lightBackgroundColor,
         title: Row(children: [
           Expanded(child: Text("Login", textAlign: TextAlign.center)),
         ]),
@@ -58,17 +57,13 @@ class _LoginWithEmailPageState extends State<LoginWithEmailPage> {
                 child: SvgPicture.asset(
               'lib/dart_wing/gui/images/dart_wing_icon.svg',
               alignment: Alignment.center,
-              //width: 50,
             )),
             Flexible(
                 child: TextFormField(
               keyboardType: TextInputType.emailAddress,
               controller: _emailController,
-              //style: const TextStyle(color: Colors.white),
               decoration: InputDecoration(
-                //labelStyle: const TextStyle(color: Colors.grey),
                 hintText: "E-mail",
-                //hintStyle: const TextStyle(color: Colors.white24),
                 errorText: _errorMessage,
                 border: const OutlineInputBorder(),
               ),
@@ -86,7 +81,6 @@ class _LoginWithEmailPageState extends State<LoginWithEmailPage> {
                     onPressed: _errorMessage == null &&
                             _emailController.text.isNotEmpty
                         ? () {
-                            // TODO: request OTP by email and went to next page
                             Navigator.of(context)
                                 .pushNamed(DartWingAppsRouters.otpLoginPage);
                           }

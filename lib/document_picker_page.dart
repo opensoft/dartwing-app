@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:get_it/get_it.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:mime/mime.dart';
@@ -10,7 +11,7 @@ import 'package:mime/mime.dart';
 import 'dart_wing/gui/dialogs.dart';
 import 'dart_wing/gui/notification.dart';
 import 'dart_wing/gui/widgets/base_scaffold.dart';
-import 'dart_wing/network/network_clients.dart';
+import 'dart_wing/network/interfaces/i_dart_wing_api.dart';
 
 class DocumentPickerPage extends StatefulWidget {
   const DocumentPickerPage({super.key});
@@ -28,6 +29,8 @@ class _DocumentPickerPageState extends State<DocumentPickerPage> {
   static const String _emptyFilesText =
       'You have not yet picked an image or a document';
 
+  IDartWingApi get _dartWingApi => GetIt.I<IDartWingApi>();
+
   void _uploadFiles() {
     setState(() {
       _loadingOverlayEnabled = true;
@@ -35,7 +38,7 @@ class _DocumentPickerPageState extends State<DocumentPickerPage> {
     List<Future> futures = [];
     for (var file in _mediaFileList) {
       futures.add(file.readAsBytes().then((bytes) {
-        return NetworkClients.dartWingApi
+        return _dartWingApi
             .uploadFile("Company1", bytes, filename: file.name);
       }));
     }
@@ -44,7 +47,6 @@ class _DocumentPickerPageState extends State<DocumentPickerPage> {
         _loadingOverlayEnabled = false;
       });
       showInfoNotification(context, "Uploaded successfully");
-      //Navigator.of(context).popAndPushNamed(DartWingAppsRouters.documentsListPage);
     }).catchError((e) {
       showWarningNotification(context, e.toString());
       setState(() {
@@ -161,8 +163,6 @@ class _DocumentPickerPageState extends State<DocumentPickerPage> {
             itemBuilder: (BuildContext context, int index) {
               final String? mime = lookupMimeType(_mediaFileList[index].path);
 
-              // Why network for web?
-              // See https://pub.dev/packages/image_picker_for_web#limitations-on-the-web-platform
               return Semantics(
                 label: 'image_picker_example_picked_image',
                 child: kIsWeb
