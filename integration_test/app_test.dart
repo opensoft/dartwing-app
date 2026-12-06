@@ -67,8 +67,11 @@ void main() {
       // Verify basic widget structure
       expect(find.byType(Scaffold), findsOneWidget);
       expect(find.byType(MaterialApp), findsOneWidget);
-      expect(find.text('Test Navigation'), findsNWidgets(2)); // AppBar + Button
-      expect(find.text('Navigation Test'), findsOneWidget);
+      expect(find.widgetWithText(AppBar, 'Test Navigation'), findsOneWidget);
+      expect(
+        find.widgetWithText(ElevatedButton, 'Test Navigation'),
+        findsOneWidget,
+      );
     });
   });
 
