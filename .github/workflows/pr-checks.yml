@@ -47,16 +47,9 @@ jobs:
         flutter analyze --fatal-infos
     
     - name: Check for merge conflicts
-      run: |
-        echo "Checking for merge conflict markers..."
-        # Check for merge conflict markers using pattern that avoids self-detection
-        CONFLICT_PATTERNS="<<<<<<<|=======|>>>>>>>"
-        if grep -r -E "$CONFLICT_PATTERNS" --include="*.dart" --include="*.yaml" --include="*.yml" --exclude-dir=".github" .; then
-          echo "❌ Merge conflict markers found!"
-          exit 1
-        else
-          echo "✅ No merge conflict markers found"
-        fi
+      env:
+        BASE_REF: ${{ github.base_ref }}
+      run: git -c core.whitespace=cr-at-eol diff --check "origin/$BASE_REF...HEAD"
 
   # Unit tests for PR validation
   unit-tests:
