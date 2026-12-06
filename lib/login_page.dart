@@ -442,10 +442,12 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
     GatewayConfig? gateway,
   }) {
     final isSelected = _selectedPreset == preset;
-    final isEnabled =
+    final isReachable =
         isAvailable &&
         (gateway == null ||
             (gateway.isDartWingAvailable && gateway.isKeycloakAvailable));
+    // Configured presets are selectable while their probes report reachability.
+    final isEnabled = preset == GatewayPreset.local ? isReachable : isAvailable;
 
     return ElevatedButton(
       style: ElevatedButton.styleFrom(
@@ -472,8 +474,8 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
                 ),
               ),
               Icon(
-                isEnabled ? Icons.check_circle : Icons.cancel,
-                color: isEnabled ? Colors.green : Colors.red,
+                isReachable ? Icons.check_circle : Icons.cancel,
+                color: isReachable ? Colors.green : Colors.red,
               ),
             ],
           ),
@@ -639,6 +641,7 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
           ),
           const SizedBox(height: 4),
           DropdownButtonFormField<GatewayConfig>(
+            isExpanded: true,
             initialValue: selected,
             decoration: InputDecoration(
               border: const OutlineInputBorder(),
@@ -649,7 +652,12 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
                 value: gateway,
                 child: Row(
                   children: [
-                    Expanded(child: Text(gateway.name)),
+                    Expanded(
+                      child: Text(
+                        gateway.name,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                     if (gateway.isLocalContainer)
                       Icon(
                         gateway.isRunning ? Icons.check_circle : Icons.warning,

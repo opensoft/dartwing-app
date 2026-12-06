@@ -131,7 +131,7 @@ class GatewayConfig {
     try {
       final response = await client
           .head(Uri.parse(endpoint))
-          .timeout(const Duration(seconds: 2));
+          .timeout(const Duration(seconds: 5));
       return response.statusCode < 500;
     } on Exception {
       return false;
