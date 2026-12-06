@@ -86,24 +86,35 @@ jobs:
           echo "✅ Coverage check completed (no coverage data available)"
         fi
 
-  # Quick build verification - temporarily disabled until dart_wing submodule is available in CI
+  # Verify the Android quickstart with the public Flutter submodule.
   build-check:
     name: Build Check
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    if: false  # Temporarily disabled - dart_wing submodule not available
+    timeout-minutes: 25
     
     steps:
-    - name: Prepare Flutter environment
-      uses: ./.github/actions/flutter-setup
+    - uses: actions/checkout@v4
       with:
+        submodules: recursive
+        persist-credentials: false
+
+    - uses: actions/setup-java@v4
+      with:
+        distribution: temurin
         java-version: ${{ env.JAVA_VERSION }}
-        submodule-token: ${{ secrets.SUBMODULE_TOKEN }}
+
+    - uses: subosito/flutter-action@v2
+      with:
+        flutter-version: 3.35.7
+        cache: true
+
+    - name: Resolve locked dependencies
+      run: flutter pub get --enforce-lockfile
     
     - name: Build debug APK
       run: |
         echo "Building debug APK..."
-        flutter build apk --debug
+        flutter build apk --debug --no-pub
         echo "✅ Debug build successful"
         ls -la build/app/outputs/flutter-apk/
 
@@ -214,7 +225,7 @@ jobs:
     name: PR Checks Summary
     runs-on: ubuntu-latest
     if: always() && github.event.pull_request.draft == false
-    needs: [quick-checks, unit-tests, security-check, pr-analysis]  # build-check temporarily disabled
+    needs: [quick-checks, unit-tests, build-check, security-check, pr-analysis]
     
     steps:
     - name: Check overall status
@@ -235,7 +246,7 @@ jobs:
           echo "❌ Unit Tests: Failed" >> $GITHUB_STEP_SUMMARY
         fi
         
-        echo "⏭️ Build Check: Temporarily Disabled (dart_wing submodule not available)" >> $GITHUB_STEP_SUMMARY
+        echo "Build Check: ${{ needs.build-check.result }}" >> $GITHUB_STEP_SUMMARY
         
         if [ "${{ needs.security-check.result }}" == "success" ]; then
           echo "✅ Security Check: Passed" >> $GITHUB_STEP_SUMMARY
@@ -251,9 +262,9 @@ jobs:
         
         echo "" >> $GITHUB_STEP_SUMMARY
         
-        # Determine overall status (excluding build-check which is disabled)
         if [ "${{ needs.quick-checks.result }}" == "success" ] && \
            [ "${{ needs.unit-tests.result }}" == "success" ] && \
+           [ "${{ needs.build-check.result }}" == "success" ] && \
            [ "${{ needs.security-check.result }}" == "success" ]; then
           echo "🎉 **Overall Status: READY FOR REVIEW**" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
