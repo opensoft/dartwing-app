@@ -27,11 +27,19 @@ void main() {
 
   setUpAll(() async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
-    SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
     await EasyLocalization.ensureInitialized();
   });
 
-  testWidgets('renders login screen with login button', (WidgetTester tester) async {
+  testWidgets('renders login screen with login button', (
+    WidgetTester tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 600);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     // Build our app within EasyLocalization and trigger a frame.
     await tester.pumpWidget(
       EasyLocalization(
@@ -47,6 +55,8 @@ void main() {
     await tester.pumpAndSettle();
 
     // Verify that the login button is rendered.
+    expect(find.text('Gateway Environment'), findsOneWidget);
     expect(find.widgetWithText(ElevatedButton, 'Login'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

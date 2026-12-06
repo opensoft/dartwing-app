@@ -463,13 +463,12 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
           if (gateway != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.start,
+              child: Wrap(
+                spacing: 12,
+                runSpacing: 4,
                 children: [
                   _buildServiceStatusIcon('Gateway', gateway.isDartWingAvailable),
-                  const SizedBox(width: 12),
                   _buildServiceStatusIcon('Keycloak', gateway.isKeycloakAvailable),
-                  const SizedBox(width: 12),
                   _buildServiceStatusIcon('Healthcare', gateway.isHealthcareAvailable),
                 ],
               ),
@@ -667,12 +666,12 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
               height: 120,
             ),
             const SizedBox(height: 20),
-            if (_isDebugMode && _availableGateways.isNotEmpty)
-              _buildPresetRadioGroup(),
             Expanded(
               child: SingleChildScrollView(
                 child: Column(
                   children: [
+                    if (_isDebugMode && _availableGateways.isNotEmpty)
+                      _buildPresetRadioGroup(),
                     const SizedBox(height: 20),
                     if (_isDebugMode && _availableGateways.isNotEmpty && _selectedPreset == GatewayPreset.custom) ...[
                       const SizedBox(height: 8),

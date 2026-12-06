@@ -7,17 +7,21 @@ void main() {
 
     expect(gateways, hasLength(2));
     expect(
-        gateways.singleWhere((gateway) => gateway.isDefaultRelease).dartWingUrl,
-        'https://gateway.dartwing.opensoft.one');
+      gateways.singleWhere((gateway) => gateway.isDefaultRelease).dartWingUrl,
+      'https://gateway.dartwing.opensoft.one',
+    );
     expect(
-        gateways.singleWhere((gateway) => gateway.isDefaultDebug).healthcareUrl,
-        'https://qa.frappe.dartwing.opensoft.one');
+      gateways.singleWhere((gateway) => gateway.isDefaultDebug).healthcareUrl,
+      'https://qa.frappe.dartwing.opensoft.one',
+    );
     expect(
-        gateways.singleWhere((gateway) => gateway.isDefaultRelease).keycloakUrl,
-        'https://keycloak.dartwing.opensoft.one/realms/DartWing');
+      gateways.singleWhere((gateway) => gateway.isDefaultRelease).keycloakUrl,
+      'https://keycloak.dartwing.opensoft.one/realms/DartWing',
+    );
     expect(
-        gateways.singleWhere((gateway) => gateway.isDefaultDebug).keycloakUrl,
-        'https://qa.keycloak.dartwing.opensoft.one/realms/DartWing');
+      gateways.singleWhere((gateway) => gateway.isDefaultDebug).keycloakUrl,
+      'https://qa.keycloak.dartwing.opensoft.one/realms/DartWing',
+    );
   });
 
   test('custom presets keep their endpoints and skip disabled entries', () {
