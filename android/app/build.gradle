@@ -24,7 +24,7 @@ if (flutterVersionName == null) {
 
 def keystoreProperties = new Properties()
 def keystorePropertiesFile = rootProject.file('key.properties')
-def unsignedRelease = providers.gradleProperty('dartwingUnsignedRelease').orNull == 'true'
+def unsignedRelease = providers.environmentVariable('DARTWING_UNSIGNED_RELEASE').orNull == 'true'
 if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
 }

@@ -255,7 +255,7 @@ jobs:
     - name: Build unsigned release APK
       if: matrix.build-type == 'release'
       env:
-        ORG_GRADLE_PROJECT_dartwingUnsignedRelease: 'true'
+        DARTWING_UNSIGNED_RELEASE: 'true'
       run: |
         flutter build apk --release
         mv build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/dartwing-release-unsigned.apk
