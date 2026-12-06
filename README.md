@@ -2,6 +2,26 @@
 
 A Flutter application for DartWing, developed using containerized development environment with enhanced Warp terminal integration.
 
+## Build Android from a public checkout
+
+With Git, Flutter 3.35.7, JDK 17 or 21, and Android SDK Platform 36 installed,
+run the following commands. The shared Flutter library is pinned as a public
+Git submodule.
+
+```bash
+git clone --recurse-submodules https://github.com/opensoft/dartwing-app.git
+cd dartwing-app
+flutter pub get --enforce-lockfile
+flutter build apk --debug --no-pub
+```
+
+For an existing checkout, run `git submodule sync -- lib/dart_wing` and
+`git submodule update --init -- lib/dart_wing` after pulling the change.
+Release signing uses the separate Android keystore configuration.
+
+The debug gateway picker uses the default endpoints or the gateway entries in
+`.env`. See [gateway.env.example](gateway.env.example) for the supported keys.
+
 ## 🚀 Quick Start (Warp Terminal - Recommended)
 
 ```bash

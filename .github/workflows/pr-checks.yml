@@ -22,12 +22,17 @@ jobs:
     if: github.event.pull_request.draft == false
     
     steps:
+    - name: Checkout public source
+      uses: actions/checkout@v4
+      with:
+        submodules: recursive
+        persist-credentials: false
+        fetch-depth: 0
+
     - name: Prepare Flutter environment
       uses: ./.github/actions/flutter-setup
       with:
         java-version: ${{ env.JAVA_VERSION }}
-        fetch-depth: 0
-        submodule-token: ${{ secrets.SUBMODULE_TOKEN }}
     
     - name: Check formatting
       run: |
@@ -42,16 +47,9 @@ jobs:
         flutter analyze --fatal-infos
     
     - name: Check for merge conflicts
-      run: |
-        echo "Checking for merge conflict markers..."
-        # Check for merge conflict markers using pattern that avoids self-detection
-        CONFLICT_PATTERNS="<<<<<<<|=======|>>>>>>>"
-        if grep -r -E "$CONFLICT_PATTERNS" --include="*.dart" --include="*.yaml" --include="*.yml" --exclude-dir=".github" .; then
-          echo "❌ Merge conflict markers found!"
-          exit 1
-        else
-          echo "✅ No merge conflict markers found"
-        fi
+      env:
+        BASE_REF: ${{ github.base_ref }}
+      run: git -c core.whitespace=cr-at-eol diff --check "origin/$BASE_REF...HEAD"
 
   # Unit tests for PR validation
   unit-tests:
@@ -61,11 +59,16 @@ jobs:
     if: github.event.pull_request.draft == false
     
     steps:
+    - name: Checkout public source
+      uses: actions/checkout@v4
+      with:
+        submodules: recursive
+        persist-credentials: false
+
     - name: Prepare Flutter environment
       uses: ./.github/actions/flutter-setup
       with:
         java-version: ${{ env.JAVA_VERSION }}
-        submodule-token: ${{ secrets.SUBMODULE_TOKEN }}
     
     - name: Run unit tests
       run: |
@@ -86,24 +89,35 @@ jobs:
           echo "✅ Coverage check completed (no coverage data available)"
         fi
 
-  # Quick build verification - temporarily disabled until dart_wing submodule is available in CI
+  # Verify the Android quickstart with the public Flutter submodule.
   build-check:
     name: Build Check
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    if: false  # Temporarily disabled - dart_wing submodule not available
+    timeout-minutes: 25
     
     steps:
-    - name: Prepare Flutter environment
-      uses: ./.github/actions/flutter-setup
+    - uses: actions/checkout@v4
       with:
+        submodules: recursive
+        persist-credentials: false
+
+    - uses: actions/setup-java@v4
+      with:
+        distribution: temurin
         java-version: ${{ env.JAVA_VERSION }}
-        submodule-token: ${{ secrets.SUBMODULE_TOKEN }}
+
+    - uses: subosito/flutter-action@v2
+      with:
+        flutter-version: 3.35.7
+        cache: true
+
+    - name: Resolve locked dependencies
+      run: flutter pub get --enforce-lockfile
     
     - name: Build debug APK
       run: |
         echo "Building debug APK..."
-        flutter build apk --debug
+        flutter build apk --debug --no-pub
         echo "✅ Debug build successful"
         ls -la build/app/outputs/flutter-apk/
 
@@ -115,11 +129,16 @@ jobs:
     if: github.event.pull_request.draft == false
     
     steps:
+    - name: Checkout public source
+      uses: actions/checkout@v4
+      with:
+        submodules: recursive
+        persist-credentials: false
+
     - name: Prepare Flutter environment
       uses: ./.github/actions/flutter-setup
       with:
         java-version: ${{ env.JAVA_VERSION }}
-        submodule-token: ${{ secrets.SUBMODULE_TOKEN }}
     
     - name: Check for outdated dependencies
       run: |
@@ -214,7 +233,7 @@ jobs:
     name: PR Checks Summary
     runs-on: ubuntu-latest
     if: always() && github.event.pull_request.draft == false
-    needs: [quick-checks, unit-tests, security-check, pr-analysis]  # build-check temporarily disabled
+    needs: [quick-checks, unit-tests, build-check, security-check, pr-analysis]
     
     steps:
     - name: Check overall status
@@ -235,7 +254,7 @@ jobs:
           echo "❌ Unit Tests: Failed" >> $GITHUB_STEP_SUMMARY
         fi
         
-        echo "⏭️ Build Check: Temporarily Disabled (dart_wing submodule not available)" >> $GITHUB_STEP_SUMMARY
+        echo "Build Check: ${{ needs.build-check.result }}" >> $GITHUB_STEP_SUMMARY
         
         if [ "${{ needs.security-check.result }}" == "success" ]; then
           echo "✅ Security Check: Passed" >> $GITHUB_STEP_SUMMARY
@@ -251,9 +270,9 @@ jobs:
         
         echo "" >> $GITHUB_STEP_SUMMARY
         
-        # Determine overall status (excluding build-check which is disabled)
         if [ "${{ needs.quick-checks.result }}" == "success" ] && \
            [ "${{ needs.unit-tests.result }}" == "success" ] && \
+           [ "${{ needs.build-check.result }}" == "success" ] && \
            [ "${{ needs.security-check.result }}" == "success" ]; then
           echo "🎉 **Overall Status: READY FOR REVIEW**" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY

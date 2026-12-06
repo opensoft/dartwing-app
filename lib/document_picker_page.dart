@@ -5,8 +5,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
-import 'package:mime/mime.dart';
-
 import 'dart_wing/gui/dialogs.dart';
 import 'dart_wing/gui/notification.dart';
 import 'dart_wing/gui/widgets/base_scaffold.dart';
@@ -28,29 +26,33 @@ class _DocumentPickerPageState extends State<DocumentPickerPage> {
   static const String _emptyFilesText =
       'You have not yet picked an image or a document';
 
-  void _uploadFiles() {
+  Future<void> _uploadFiles() async {
     setState(() {
       _loadingOverlayEnabled = true;
     });
-    List<Future> futures = [];
-    for (var file in _mediaFileList) {
-      futures.add(file.readAsBytes().then((bytes) {
-        return NetworkClients.dartWingApi
-            .uploadFile("Company1", bytes, filename: file.name);
-      }));
-    }
-    Future.wait(futures).then((value) {
-      setState(() {
-        _loadingOverlayEnabled = false;
-      });
+    try {
+      await Future.wait(
+        _mediaFileList.map((file) async {
+          final bytes = await file.readAsBytes();
+          return NetworkClients.dartWingApi.uploadFile(
+            "Company1",
+            bytes,
+            filename: file.name,
+          );
+        }),
+      );
+      if (!mounted) return;
       showInfoNotification(context, "Uploaded successfully");
-      //Navigator.of(context).popAndPushNamed(DartWingAppsRouters.documentsListPage);
-    }).catchError((e) {
-      showWarningNotification(context, e.toString());
-      setState(() {
-        _loadingOverlayEnabled = false;
-      });
-    });
+    } catch (error) {
+      if (!mounted) return;
+      showWarningNotification(context, error.toString());
+    } finally {
+      if (mounted) {
+        setState(() {
+          _loadingOverlayEnabled = false;
+        });
+      }
+    }
   }
 
   void _setFilesToMediaList(List<XFile?> files) {
@@ -74,14 +76,14 @@ class _DocumentPickerPageState extends State<DocumentPickerPage> {
 
   void _uploadFilesDialog() {
     Dialogs.showInfoDialog(
-            context,
-            "doYouWantToUploadFile ${_mediaFileList.map((file) {
-              return file.name;
-            }).join(', ')}",
-            titleText: "Upload",
-            okButtonText: "Upload",
-            cancelButtonText: "Cancel")
-        .then((result) {
+      context,
+      "doYouWantToUploadFile ${_mediaFileList.map((file) {
+        return file.name;
+      }).join(', ')}",
+      titleText: "Upload",
+      okButtonText: "Upload",
+      cancelButtonText: "Cancel",
+    ).then((result) {
       if (result != null) {
         _uploadFiles();
       }
@@ -103,12 +105,8 @@ class _DocumentPickerPageState extends State<DocumentPickerPage> {
       if (isMultiImage) {
         try {
           final List<XFile> pickedFileList = isMedia
-              ? await _picker.pickMultipleMedia(
-                  limit: _imagesLimit,
-                )
-              : await _picker.pickMultiImage(
-                  limit: _imagesLimit,
-                );
+              ? await _picker.pickMultipleMedia(limit: _imagesLimit)
+              : await _picker.pickMultiImage(limit: _imagesLimit);
           _setFilesToMediaList(pickedFileList);
         } catch (e) {
           setState(() {
@@ -128,9 +126,7 @@ class _DocumentPickerPageState extends State<DocumentPickerPage> {
         }
       } else {
         try {
-          final XFile? pickedFile = await _picker.pickImage(
-            source: source,
-          );
+          final XFile? pickedFile = await _picker.pickImage(source: source);
           _setFilesToMediaList([pickedFile]);
         } catch (e) {
           setState(() {
@@ -152,36 +148,44 @@ class _DocumentPickerPageState extends State<DocumentPickerPage> {
       return retrieveError;
     }
     if (_mediaFileList.isNotEmpty) {
-      return Column(children: [
-        Expanded(
+      return Column(
+        children: [
+          Expanded(
             child: Semantics(
-          label: 'image_picker_example_picked_images',
-          child: ListView.builder(
-            key: UniqueKey(),
-            itemBuilder: (BuildContext context, int index) {
-              final String? mime = lookupMimeType(_mediaFileList[index].path);
-
-              // Why network for web?
-              // See https://pub.dev/packages/image_picker_for_web#limitations-on-the-web-platform
-              return Semantics(
-                label: 'image_picker_example_picked_image',
-                child: kIsWeb
-                    ? Image.network(_mediaFileList[index].path)
-                    : Image.file(
-                        File(_mediaFileList[index].path),
-                        errorBuilder: (BuildContext context, Object error,
-                            StackTrace? stackTrace) {
-                          return const Center(
-                              child: Text('This image type is not supported',
-                                  style: TextStyle(color: Colors.white)));
-                        },
-                      ),
-              );
-            },
-            itemCount: _mediaFileList.length,
+              label: 'image_picker_example_picked_images',
+              child: ListView.builder(
+                key: UniqueKey(),
+                itemBuilder: (BuildContext context, int index) {
+                  // Why network for web?
+                  // See https://pub.dev/packages/image_picker_for_web#limitations-on-the-web-platform
+                  return Semantics(
+                    label: 'image_picker_example_picked_image',
+                    child: kIsWeb
+                        ? Image.network(_mediaFileList[index].path)
+                        : Image.file(
+                            File(_mediaFileList[index].path),
+                            errorBuilder:
+                                (
+                                  BuildContext context,
+                                  Object error,
+                                  StackTrace? stackTrace,
+                                ) {
+                                  return const Center(
+                                    child: Text(
+                                      'This image type is not supported',
+                                      style: TextStyle(color: Colors.white),
+                                    ),
+                                  );
+                                },
+                          ),
+                  );
+                },
+                itemCount: _mediaFileList.length,
+              ),
+            ),
           ),
-        )),
-      ]);
+        ],
+      );
     } else if (_pickImageError != null) {
       return Text(
         'Pick image error: $_pickImageError',
@@ -227,9 +231,11 @@ class _DocumentPickerPageState extends State<DocumentPickerPage> {
                   switch (snapshot.connectionState) {
                     case ConnectionState.none:
                     case ConnectionState.waiting:
-                      return const Text(_emptyFilesText,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: Colors.white));
+                      return const Text(
+                        _emptyFilesText,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.white),
+                      );
                     case ConnectionState.done:
                       return _previewImages();
                     case ConnectionState.active:
@@ -257,8 +263,11 @@ class _DocumentPickerPageState extends State<DocumentPickerPage> {
             label: 'image_picker_example_from_gallery',
             child: FloatingActionButton(
               onPressed: () {
-                _onImageButtonPressed(ImageSource.gallery,
-                    context: context, isMultiImage: true);
+                _onImageButtonPressed(
+                  ImageSource.gallery,
+                  context: context,
+                  isMultiImage: true,
+                );
               },
               heroTag: 'image0',
               tooltip: 'Pick images from gallery',
@@ -269,8 +278,12 @@ class _DocumentPickerPageState extends State<DocumentPickerPage> {
             padding: const EdgeInsets.only(top: 16.0),
             child: FloatingActionButton(
               onPressed: () {
-                _onImageButtonPressed(ImageSource.gallery,
-                    context: context, isMedia: true, isMultiImage: true);
+                _onImageButtonPressed(
+                  ImageSource.gallery,
+                  context: context,
+                  isMedia: true,
+                  isMultiImage: true,
+                );
               },
               heroTag: 'image1',
               tooltip: 'Pick files from gallery',
@@ -279,33 +292,34 @@ class _DocumentPickerPageState extends State<DocumentPickerPage> {
           ),
           if (_picker.supportsImageSource(ImageSource.camera))
             Visibility(
-                visible: !kIsWeb,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 16.0),
-                  child: FloatingActionButton(
-                    backgroundColor: Colors.red,
-                    onPressed: () {
-                      _onImageButtonPressed(ImageSource.camera,
-                          context: context);
-                    },
-                    heroTag: 'image2',
-                    tooltip: 'Take a Photo',
-                    child: const Icon(Icons.camera_alt),
-                  ),
-                )),
-          Visibility(
-              visible: _mediaFileList.isNotEmpty,
+              visible: !kIsWeb,
               child: Padding(
                 padding: const EdgeInsets.only(top: 16.0),
                 child: FloatingActionButton(
+                  backgroundColor: Colors.red,
                   onPressed: () {
-                    _uploadFilesDialog();
+                    _onImageButtonPressed(ImageSource.camera, context: context);
                   },
-                  heroTag: 'upload',
-                  tooltip: 'Upload file',
-                  child: const Icon(Icons.upload),
+                  heroTag: 'image2',
+                  tooltip: 'Take a Photo',
+                  child: const Icon(Icons.camera_alt),
                 ),
-              )),
+              ),
+            ),
+          Visibility(
+            visible: _mediaFileList.isNotEmpty,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 16.0),
+              child: FloatingActionButton(
+                onPressed: () {
+                  _uploadFilesDialog();
+                },
+                heroTag: 'upload',
+                tooltip: 'Upload file',
+                child: const Icon(Icons.upload),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -321,5 +335,10 @@ class _DocumentPickerPageState extends State<DocumentPickerPage> {
   }
 }
 
-typedef OnPickImageCallback = void Function(
-    double? maxWidth, double? maxHeight, int? quality, int? limit);
+typedef OnPickImageCallback =
+    void Function(
+      double? maxWidth,
+      double? maxHeight,
+      int? quality,
+      int? limit,
+    );

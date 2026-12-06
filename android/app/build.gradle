@@ -24,6 +24,7 @@ if (flutterVersionName == null) {
 
 def keystoreProperties = new Properties()
 def keystorePropertiesFile = rootProject.file('key.properties')
+def unsignedRelease = providers.environmentVariable('DARTWING_UNSIGNED_RELEASE').orNull == 'true'
 if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
 }
@@ -65,9 +66,9 @@ android {
     }
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig signingConfigs.release
+            if (!unsignedRelease) {
+                signingConfig signingConfigs.release
+            }
         }
         applicationVariants.all { variant ->
             variant.outputs.each { output ->
@@ -83,4 +84,9 @@ android {
 
 flutter {
     source '../..'
+}
+
+dependencies {
+    // Match the TensorFlow Lite GPU runtime used by tflite_flutter 0.11.0.
+    implementation 'org.tensorflow:tensorflow-lite-gpu-api:2.11.0'
 }

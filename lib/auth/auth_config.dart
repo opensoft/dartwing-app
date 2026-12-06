@@ -28,7 +28,8 @@ class AuthConfig {
       issuer: issuer ?? this.issuer,
       clientId: clientId ?? this.clientId,
       redirectUri: redirectUri ?? this.redirectUri,
-      postLogoutRedirectUri: postLogoutRedirectUri ?? this.postLogoutRedirectUri,
+      postLogoutRedirectUri:
+          postLogoutRedirectUri ?? this.postLogoutRedirectUri,
       scopes: scopes ?? this.scopes,
     );
   }

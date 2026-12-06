@@ -18,11 +18,16 @@ jobs:
     timeout-minutes: 10
     
     steps:
+    - name: Checkout public source
+      uses: actions/checkout@v4
+      with:
+        submodules: recursive
+        persist-credentials: false
+
     - name: Prepare Flutter environment
       uses: ./.github/actions/flutter-setup
       with:
         java-version: ${{ env.JAVA_VERSION }}
-        submodule-token: ${{ secrets.SUBMODULE_TOKEN }}
     
     - name: Verify dependencies
       run: flutter pub deps
@@ -46,11 +51,16 @@ jobs:
     timeout-minutes: 15
     
     steps:
+    - name: Checkout public source
+      uses: actions/checkout@v4
+      with:
+        submodules: recursive
+        persist-credentials: false
+
     - name: Prepare Flutter environment
       uses: ./.github/actions/flutter-setup
       with:
         java-version: ${{ env.JAVA_VERSION }}
-        submodule-token: ${{ secrets.SUBMODULE_TOKEN }}
     
     - name: Run tests with coverage
       run: flutter test --coverage --reporter=expanded
@@ -89,11 +99,16 @@ jobs:
             profile: "pixel_xl"
     
     steps:
+    - name: Checkout public source
+      uses: actions/checkout@v4
+      with:
+        submodules: recursive
+        persist-credentials: false
+
     - name: Prepare Flutter environment
       uses: ./.github/actions/flutter-setup
       with:
         java-version: ${{ env.JAVA_VERSION }}
-        submodule-token: ${{ secrets.SUBMODULE_TOKEN }}
     
     - name: Enable KVM group perms
       run: |
@@ -103,27 +118,6 @@ jobs:
     
     - name: Gradle cache
       uses: gradle/actions/setup-gradle@v3
-    
-    - name: AVD cache
-      uses: actions/cache@v4
-      id: avd-cache
-      with:
-        path: |
-          ~/.android/avd/*
-          ~/.android/adb*
-        key: avd-${{ matrix.api-level }}-${{ matrix.target }}-${{ matrix.arch }}
-    
-    - name: Create AVD and generate snapshot for caching
-      if: steps.avd-cache.outputs.cache-hit != 'true'
-      uses: reactivecircus/android-emulator-runner@v2
-      with:
-        api-level: ${{ matrix.api-level }}
-        target: ${{ matrix.target }}
-        arch: ${{ matrix.arch }}
-        force-avd-creation: false
-        emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-        disable-animations: false
-        script: echo "Generated AVD snapshot for caching."
     
     - name: Check submodule status for integration tests
       id: integration-submodule-check
@@ -145,7 +139,7 @@ jobs:
         arch: ${{ matrix.arch }}
         profile: ${{ matrix.profile || 'Nexus 6' }}
         force-avd-creation: false
-        emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+        emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
         disable-animations: true
         script: |
           echo "🚀 Starting integration tests on Android API ${{ matrix.api-level }}"
@@ -170,7 +164,7 @@ jobs:
         arch: ${{ matrix.arch }}
         profile: ${{ matrix.profile || 'Nexus 6' }}
         force-avd-creation: false
-        emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+        emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
         disable-animations: true
         script: |
           echo "⚠️ Integration test retry on Android API ${{ matrix.api-level }}"
@@ -213,7 +207,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     needs: [code-quality, test]
-    # Only run build if we have submodule access or if explicitly requested
     if: ${{ !contains(github.event.head_commit.message, '[skip-build]') }}
     
     strategy:
@@ -221,60 +214,37 @@ jobs:
         build-type: [debug, release]
     
     steps:
+    - name: Checkout public source
+      uses: actions/checkout@v4
+      with:
+        submodules: recursive
+        persist-credentials: false
+
     - name: Prepare Flutter environment
       uses: ./.github/actions/flutter-setup
       with:
         java-version: ${{ env.JAVA_VERSION }}
-        submodule-token: ${{ secrets.SUBMODULE_TOKEN }}
-    
-    - name: Check submodule status
-      id: submodule-check
-      run: |
-        echo "Checking submodule status..."
-        if [ -d "lib/dart_wing" ] && [ "$(ls -A lib/dart_wing)" ]; then
-          echo "✅ Submodule dart_wing is available"
-          echo "submodule_available=true" >> $GITHUB_OUTPUT
-        else
-          echo "⚠️ Submodule dart_wing is not available - this is expected for PRs without submodule access"
-          echo "submodule_available=false" >> $GITHUB_OUTPUT
-        fi
     
     - name: Build debug APK
-      if: matrix.build-type == 'debug' && steps.submodule-check.outputs.submodule_available == 'true'
+      if: matrix.build-type == 'debug'
       run: |
-        flutter build apk --debug
+        flutter build apk --debug --no-pub
         mv build/app/outputs/flutter-apk/app-debug.apk build/app/outputs/flutter-apk/dartwing-debug.apk
     
-    - name: Build release APK
-      if: matrix.build-type == 'release' && steps.submodule-check.outputs.submodule_available == 'true'
+    - name: Build unsigned release APK
+      if: matrix.build-type == 'release'
+      env:
+        DARTWING_UNSIGNED_RELEASE: 'true'
       run: |
         flutter build apk --release
         mv build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/dartwing-release-unsigned.apk
     
-    - name: Skip build - submodule not available
-      if: steps.submodule-check.outputs.submodule_available == 'false'
-      run: |
-        echo "⚠️ Skipping APK build - dart_wing submodule not available"
-        echo "This is expected for PRs from forks or when submodule access is not configured."
-        echo "To enable builds, configure SUBMODULE_TOKEN secret with Azure DevOps access."
-        mkdir -p build/app/outputs/flutter-apk/
-        echo "Submodule not available - build skipped" > build/app/outputs/flutter-apk/build-skipped-${{ matrix.build-type }}.txt
-    
     - name: Upload APK artifact
-      if: steps.submodule-check.outputs.submodule_available == 'true'
       uses: actions/upload-artifact@v4
       with:
         name: dartwing-${{ matrix.build-type }}-apk
         path: build/app/outputs/flutter-apk/dartwing-*.apk
         retention-days: 30
-    
-    - name: Upload build info (when skipped)
-      if: steps.submodule-check.outputs.submodule_available == 'false'
-      uses: actions/upload-artifact@v4
-      with:
-        name: dartwing-${{ matrix.build-type }}-build-info
-        path: build/app/outputs/flutter-apk/build-skipped-*.txt
-        retention-days: 7
     
     - name: APK file info
       run: |
@@ -282,9 +252,6 @@ jobs:
         if [ -f build/app/outputs/flutter-apk/dartwing-${{ matrix.build-type }}*.apk ]; then
           echo "APK build successful:"
           file build/app/outputs/flutter-apk/dartwing-${{ matrix.build-type }}*.apk
-        elif [ -f build/app/outputs/flutter-apk/build-skipped-${{ matrix.build-type }}.txt ]; then
-          echo "APK build was skipped:"
-          cat build/app/outputs/flutter-apk/build-skipped-${{ matrix.build-type }}.txt
         fi
 
   # Stage 5: Docker Image Build & Publish to GHCR
@@ -418,7 +385,7 @@ jobs:
         if [ "${{ needs.build.result }}" == "success" ]; then
           echo "✅ Build: Passed" >> $GITHUB_STEP_SUMMARY
         elif [ "${{ needs.build.result }}" == "skipped" ]; then
-          echo "⏭️ Build: Skipped (submodule not available)" >> $GITHUB_STEP_SUMMARY
+          echo "⏭️ Build: Skipped" >> $GITHUB_STEP_SUMMARY
         else
           echo "❌ Build: Failed" >> $GITHUB_STEP_SUMMARY
         fi
