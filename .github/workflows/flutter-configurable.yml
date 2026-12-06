@@ -10,13 +10,11 @@ on:
       flutter_version:
         description: 'Flutter version to use'
         required: false
-        default: '3.27.0'
+        default: '3.35.7'
         type: string
 
 env:
-  FLUTTER_VERSION: ${{ github.event.inputs.flutter_version || '3.27.0' }}
-  # Use Flutter 3.27.0+ to ensure Dart 3.9.0+ compatibility
-  # This version supports modern package requirements
+  FLUTTER_VERSION: ${{ github.event.inputs.flutter_version || '3.35.7' }}
 
 jobs:
   verify-version:
@@ -47,7 +45,7 @@ jobs:
         # Check if Dart version meets minimum requirement (3.9.0)
         if [[ $(echo "$DART_VERSION 3.9.0" | tr " " "\n" | sort -V | head -n1) != "3.9.0" ]]; then
           echo "❌ ERROR: Dart version $DART_VERSION is below required 3.9.0"
-          echo "Please update Flutter version to 3.27.0 or newer"
+          echo "Please update Flutter version to 3.35.0 or newer"
           exit 1
         else
           echo "✅ Dart version $DART_VERSION meets requirement (>=3.9.0)"

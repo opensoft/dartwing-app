@@ -11,14 +11,13 @@ import 'package:upgrader/upgrader.dart';
 
 import 'dart_wing/core/custom_exceptions.dart';
 import 'dart_wing/core/globals.dart';
-import 'dart_wing/core/gateway_manager.dart';
-import 'dart_wing/core/data/gateway_config.dart';
 import 'dart_wing/gui/notification.dart';
-import 'dart_wing/gui/widgets/base_scaffold.dart';
+import 'dart_wing/gui/widgets/base_colors.dart';
 import 'dart_wing/network/dart_wing/data/user.dart';
 import 'dart_wing/network/network_clients.dart';
 import 'dart_wing/network/paper_trail.dart';
 import 'dart_wing_mobile_global.dart';
+import 'gateway_config.dart';
 
 // Gateway preset enum
 enum GatewayPreset {
@@ -46,6 +45,7 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
   GatewayConfig? _selectedKeycloakGateway;
   GatewayConfig? _selectedDartWingGateway;
   GatewayConfig? _selectedHealthcareGateway;
+  GatewayConfig? _activeGateway;
   final bool _isDebugMode = !bool.fromEnvironment('dart.vm.product');
   GatewayPreset _selectedPreset = GatewayPreset.local;
 
@@ -92,20 +92,12 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
       );
 
       // Create a composite gateway config combining all selections
-      final compositeGateway = GatewayConfig(
+      _activeGateway = GatewayConfig(
         name: 'Custom',
         keycloakUrl: _selectedKeycloakGateway!.keycloakUrl,
         dartWingUrl: _selectedDartWingGateway!.dartWingUrl,
         healthcareUrl: _selectedHealthcareGateway!.healthcareUrl,
-        enabled: true,
       );
-
-      // Update network clients with composite gateway
-      await GatewayManager.initialize();
-      GatewayManager.setSelectedGateway(compositeGateway);
-
-      // Reinitialize NetworkClients with selected gateway URLs
-      await NetworkClients.init(token: DartWingAppGlobals.authService.accessToken);
 
       PaperTrailClient.sendInfoMessageToPaperTrail(
         'Login using gateways: Keycloak=${_selectedKeycloakGateway!.name}, '
@@ -186,6 +178,13 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
           "${kIsWeb ? "web" : Platform.operatingSystem.toLowerCase()}-$userId";
 
       await NetworkClients.init(token: auth.accessToken);
+      final gateway = _activeGateway;
+      if (gateway != null) {
+        final site = Globals.applicationInfo.defaultSite;
+        NetworkClients.dartWingApi.init(gateway.dartWingUrl, site);
+        NetworkClients.healthcareApi.init(gateway.healthcareUrl, site);
+        NetworkClients.usersApi.init(gateway.healthcareUrl, site);
+      }
 
       if (auth.accessToken != null) {
         PaperTrailClient.sendInfoMessageToPaperTrail(
@@ -255,8 +254,11 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
   }
 
   Future<void> _loadGateways() async {
-    await GatewayManager.initialize();
-    _availableGateways = GatewayManager.getAvailableGateways();
+    final gateways = await GatewayConfig.load();
+    if (!mounted) {
+      return;
+    }
+    _availableGateways = gateways;
 
     // Check which presets are available
     _isProductionAvailable = _availableGateways.any((g) => g.isDefaultRelease);
@@ -645,9 +647,8 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     return UpgradeAlert(
-      child: BaseScaffold(
+      child: _LoginScaffold(
         loadingOverlayEnabled: _loadingOverlayEnabled,
-        enableKeyboardListener: false, // Disable to allow touch events on gateway selector
         body: Column(
           children: [
             Visibility(
@@ -720,6 +721,33 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LoginScaffold extends StatelessWidget {
+  const _LoginScaffold({
+    required this.loadingOverlayEnabled,
+    required this.body,
+  });
+
+  final bool loadingOverlayEnabled;
+  final Widget body;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: BaseColors.backgroundColor,
+      resizeToAvoidBottomInset: false,
+      body: PopScope(
+        canPop: !loadingOverlayEnabled,
+        child: Center(
+          child: LoadingOverlay(
+            isLoading: loadingOverlayEnabled,
+            child: SafeArea(left: false, right: false, child: body),
+          ),
         ),
       ),
     );

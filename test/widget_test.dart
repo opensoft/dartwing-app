@@ -47,7 +47,6 @@ void main() {
     await tester.pumpAndSettle();
 
     // Verify that the login button is rendered.
-    expect(find.text('Login'), findsOneWidget);
-    expect(find.byType(ElevatedButton), findsOneWidget);
+    expect(find.widgetWithText(ElevatedButton, 'Login'), findsOneWidget);
   });
 }
