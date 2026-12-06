@@ -25,23 +25,30 @@ class DartWingAppsRouters extends BaseAppsRouters {
 
   static const String documentPickerPage = "documentPickerPage";
 
-  @override
-  static Future<dynamic> showScannerPage(BuildContext context, String pageTitle,
-      {bool manualInputAllowed = true}) {
-    return BaseAppsRouters.showScannerPage(context, pageTitle,
-        manualInputAllowed: manualInputAllowed);
+  static Future<dynamic> showScannerPage(
+    BuildContext context,
+    String pageTitle, {
+    bool manualInputAllowed = true,
+  }) {
+    return BaseAppsRouters.showScannerPage(
+      context,
+      pageTitle,
+      manualInputAllowed: manualInputAllowed,
+    );
   }
 
   @override
   Route<dynamic> generateRouters(RouteSettings settings) {
     PaperTrailClient.sendInfoMessageToPaperTrail(
-        "App version: ${Globals.applicationInfo.version} ${kIsWeb ? "WEB" : Platform.operatingSystem.toUpperCase()}, Page: ${settings.name}${settings.arguments != null && settings.arguments.toString().length < 200 ? ", arguments: ${settings.arguments}" : ""}");
+      "App version: ${Globals.applicationInfo.version} ${kIsWeb ? "WEB" : Platform.operatingSystem.toUpperCase()}, Page: ${settings.name}${settings.arguments != null && settings.arguments.toString().length < 200 ? ", arguments: ${settings.arguments}" : ""}",
+    );
     switch (settings.name) {
       case loginPage:
         return MaterialPageRoute(builder: (_) => const LoginPage());
       case homePage:
         return MaterialPageRoute(
-            builder: (_) => HomePage(pageTitle: settings.arguments.toString()));
+          builder: (_) => HomePage(pageTitle: settings.arguments.toString()),
+        );
       case personalInfoPage:
         return MaterialPageRoute(builder: (_) => const PersonalInfoPage());
       case loginWithEmailPage:

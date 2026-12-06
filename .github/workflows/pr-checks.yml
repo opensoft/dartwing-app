@@ -22,12 +22,17 @@ jobs:
     if: github.event.pull_request.draft == false
     
     steps:
+    - name: Checkout public source
+      uses: actions/checkout@v4
+      with:
+        submodules: recursive
+        persist-credentials: false
+        fetch-depth: 0
+
     - name: Prepare Flutter environment
       uses: ./.github/actions/flutter-setup
       with:
         java-version: ${{ env.JAVA_VERSION }}
-        fetch-depth: 0
-        submodule-token: ${{ secrets.SUBMODULE_TOKEN }}
     
     - name: Check formatting
       run: |
@@ -61,11 +66,16 @@ jobs:
     if: github.event.pull_request.draft == false
     
     steps:
+    - name: Checkout public source
+      uses: actions/checkout@v4
+      with:
+        submodules: recursive
+        persist-credentials: false
+
     - name: Prepare Flutter environment
       uses: ./.github/actions/flutter-setup
       with:
         java-version: ${{ env.JAVA_VERSION }}
-        submodule-token: ${{ secrets.SUBMODULE_TOKEN }}
     
     - name: Run unit tests
       run: |
@@ -126,11 +136,16 @@ jobs:
     if: github.event.pull_request.draft == false
     
     steps:
+    - name: Checkout public source
+      uses: actions/checkout@v4
+      with:
+        submodules: recursive
+        persist-credentials: false
+
     - name: Prepare Flutter environment
       uses: ./.github/actions/flutter-setup
       with:
         java-version: ${{ env.JAVA_VERSION }}
-        submodule-token: ${{ secrets.SUBMODULE_TOKEN }}
     
     - name: Check for outdated dependencies
       run: |

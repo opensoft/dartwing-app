@@ -20,15 +20,10 @@ import 'dart_wing_mobile_global.dart';
 import 'gateway_config.dart';
 
 // Gateway preset enum
-enum GatewayPreset {
-  production,
-  qa,
-  local,
-  custom,
-}
+enum GatewayPreset { production, qa, local, custom }
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({Key? key}) : super(key: key);
+  const LoginPage({super.key});
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -73,15 +68,16 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
       'DEBUG: _login called, isDebugMode=$_isDebugMode, '
       'keycloak=${_selectedKeycloakGateway?.name}, '
       'dartwing=${_selectedDartWingGateway?.name}, '
-      'healthcare=${_selectedHealthcareGateway?.name}'
+      'healthcare=${_selectedHealthcareGateway?.name}',
     );
 
     // Apply selected gateways before login (debug mode only)
-    if (_isDebugMode && _selectedKeycloakGateway != null &&
-        _selectedDartWingGateway != null && _selectedHealthcareGateway != null) {
-
+    if (_isDebugMode &&
+        _selectedKeycloakGateway != null &&
+        _selectedDartWingGateway != null &&
+        _selectedHealthcareGateway != null) {
       PaperTrailClient.sendInfoMessageToPaperTrail(
-        'DEBUG: Applying gateway selection: Keycloak URL=${_selectedKeycloakGateway!.keycloakUrl}'
+        'DEBUG: Applying gateway selection: Keycloak URL=${_selectedKeycloakGateway!.keycloakUrl}',
       );
 
       // Update auth service with selected Keycloak gateway
@@ -102,11 +98,11 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
       PaperTrailClient.sendInfoMessageToPaperTrail(
         'Login using gateways: Keycloak=${_selectedKeycloakGateway!.name}, '
         'DartWing=${_selectedDartWingGateway!.name}, '
-        'Healthcare=${_selectedHealthcareGateway!.name}'
+        'Healthcare=${_selectedHealthcareGateway!.name}',
       );
     } else {
       PaperTrailClient.sendInfoMessageToPaperTrail(
-        'DEBUG: Skipping gateway selection - condition not met'
+        'DEBUG: Skipping gateway selection - condition not met',
       );
     }
 
@@ -123,25 +119,25 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
     return success;
   }
 
-  Future<bool> _goToHomePage() {
-    return Navigator.of(context)
-        .pushNamed(DartWingAppsRouters.homePage, arguments: "")
-        .then((value) {
-          return _logout();
-        })
-        .then((_) {
-          setState(() {
-            _loadingOverlayEnabled = false;
-          });
-          return true;
-        })
-        .catchError((e) {
-          setState(() {
-            _loadingOverlayEnabled = false;
-          });
-          showWarningNotification(context, e.toString());
-          return false;
-        });
+  Future<bool> _goToHomePage() async {
+    try {
+      await Navigator.of(
+        context,
+      ).pushNamed(DartWingAppsRouters.homePage, arguments: "");
+      await _logout();
+      if (!mounted) return false;
+      setState(() {
+        _loadingOverlayEnabled = false;
+      });
+      return true;
+    } catch (error) {
+      if (!mounted) return false;
+      setState(() {
+        _loadingOverlayEnabled = false;
+      });
+      showWarningNotification(context, error.toString());
+      return false;
+    }
   }
 
   Future<bool> _updateTokenAndUserInfo() async {
@@ -262,8 +258,12 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
 
     // Check which presets are available
     _isProductionAvailable = _availableGateways.any((g) => g.isDefaultRelease);
-    _isQAAvailable = _availableGateways.any((g) => g.isDefaultDebug && !g.isLocalContainer);
-    _isLocalAvailable = _availableGateways.any((g) => g.isLocalContainer && g.isRunning);
+    _isQAAvailable = _availableGateways.any(
+      (g) => g.isDefaultDebug && !g.isLocalContainer,
+    );
+    _isLocalAvailable = _availableGateways.any(
+      (g) => g.isLocalContainer && g.isRunning,
+    );
 
     // Set initial preset based on availability
     if (_isLocalAvailable) {
@@ -286,55 +286,61 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
       try {
         switch (preset) {
           case GatewayPreset.production:
-            print('DEBUG: Applying Production preset, available gateways: ${_availableGateways.length}');
+            debugPrint(
+              'DEBUG: Applying Production preset, available gateways: ${_availableGateways.length}',
+            );
             final gateway = _availableGateways.firstWhere(
               (g) => g.isDefaultRelease,
               orElse: () {
-                print('DEBUG: No production gateway found! Using first gateway.');
+                debugPrint(
+                  'DEBUG: No production gateway found! Using first gateway.',
+                );
                 return _availableGateways.first;
               },
             );
-            print('DEBUG: Production gateway selected: ${gateway.name}');
+            debugPrint('DEBUG: Production gateway selected: ${gateway.name}');
             _selectedKeycloakGateway = gateway;
             _selectedDartWingGateway = gateway;
             _selectedHealthcareGateway = gateway;
-            print('DEBUG: Keycloak: ${_selectedKeycloakGateway?.keycloakUrl}');
+            debugPrint(
+              'DEBUG: Keycloak: ${_selectedKeycloakGateway?.keycloakUrl}',
+            );
             break;
 
           case GatewayPreset.qa:
-            print('DEBUG: Applying QA preset');
+            debugPrint('DEBUG: Applying QA preset');
             final gateway = _availableGateways.firstWhere(
               (g) => g.isDefaultDebug && !g.isLocalContainer,
               orElse: () => _availableGateways.first,
             );
-            print('DEBUG: QA gateway selected: ${gateway.name}');
+            debugPrint('DEBUG: QA gateway selected: ${gateway.name}');
             _selectedKeycloakGateway = gateway;
             _selectedDartWingGateway = gateway;
             _selectedHealthcareGateway = gateway;
             break;
 
-        case GatewayPreset.local:
-          final localGateway = _availableGateways.firstWhere(
-            (g) => g.isLocalContainer && g.isRunning,
-          );
-          final qaGateway = _availableGateways.firstWhere(
-            (g) => g.isDefaultDebug && !g.isLocalContainer,
-          );
-          // Local uses local DartWing but QA Keycloak and Healthcare
-          _selectedKeycloakGateway = qaGateway;
-          _selectedDartWingGateway = localGateway;
-          _selectedHealthcareGateway = qaGateway;
-          break;
+          case GatewayPreset.local:
+            final localGateway = _availableGateways.firstWhere(
+              (g) => g.isLocalContainer && g.isRunning,
+            );
+            final qaGateway = _availableGateways.firstWhere(
+              (g) => g.isDefaultDebug && !g.isLocalContainer,
+            );
+            // Local uses local DartWing but QA Keycloak and Healthcare
+            _selectedKeycloakGateway = qaGateway;
+            _selectedDartWingGateway = localGateway;
+            _selectedHealthcareGateway = qaGateway;
+            break;
 
-        case GatewayPreset.custom:
-          // Keep current selections or use first available
-          _selectedKeycloakGateway ??= _availableGateways.first;
-          _selectedDartWingGateway ??= _availableGateways.first;
-          _selectedHealthcareGateway ??= _availableGateways.first;
-          break;
+          case GatewayPreset.custom:
+            // Keep current selections or use first available
+            _selectedKeycloakGateway ??= _availableGateways.first;
+            _selectedDartWingGateway ??= _availableGateways.first;
+            _selectedHealthcareGateway ??= _availableGateways.first;
+            break;
         }
       } catch (e) {
-        print('DEBUG: Error applying preset $preset: $e');
+        debugPrint('DEBUG: Error applying preset $preset: $e');
         // Fallback to first available gateway
         if (_availableGateways.isNotEmpty) {
           _selectedKeycloakGateway = _availableGateways.first;
@@ -436,7 +442,10 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
     GatewayConfig? gateway,
   }) {
     final isSelected = _selectedPreset == preset;
-    final isEnabled = isAvailable && (gateway == null || (gateway.isDartWingAvailable && gateway.isKeycloakAvailable));
+    final isEnabled =
+        isAvailable &&
+        (gateway == null ||
+            (gateway.isDartWingAvailable && gateway.isKeycloakAvailable));
 
     return ElevatedButton(
       style: ElevatedButton.styleFrom(
@@ -444,16 +453,24 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
         foregroundColor: Colors.black,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       ),
-      onPressed: isEnabled ? () {
-        _applyPreset(preset);
-      } : null,
+      onPressed: isEnabled
+          ? () {
+              _applyPreset(preset);
+            }
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
               Icon(
                 isEnabled ? Icons.check_circle : Icons.cancel,
                 color: isEnabled ? Colors.green : Colors.red,
@@ -467,9 +484,18 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
                 spacing: 12,
                 runSpacing: 4,
                 children: [
-                  _buildServiceStatusIcon('Gateway', gateway.isDartWingAvailable),
-                  _buildServiceStatusIcon('Keycloak', gateway.isKeycloakAvailable),
-                  _buildServiceStatusIcon('Healthcare', gateway.isHealthcareAvailable),
+                  _buildServiceStatusIcon(
+                    'Gateway',
+                    gateway.isDartWingAvailable,
+                  ),
+                  _buildServiceStatusIcon(
+                    'Keycloak',
+                    gateway.isKeycloakAvailable,
+                  ),
+                  _buildServiceStatusIcon(
+                    'Healthcare',
+                    gateway.isHealthcareAvailable,
+                  ),
                 ],
               ),
             ),
@@ -491,13 +517,7 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
           color: iconColor,
         ),
         const SizedBox(width: 4),
-        Text(
-          serviceName,
-          style: TextStyle(
-            fontSize: 12,
-            color: textColor,
-          ),
-        ),
+        Text(serviceName, style: TextStyle(fontSize: 12, color: textColor)),
       ],
     );
   }
@@ -563,7 +583,11 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
         children: [
           const Text(
             'Gateway Environment',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87),
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: Colors.black87,
+            ),
           ),
           const SizedBox(height: 16),
           _buildGatewayButton(
@@ -615,7 +639,7 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
           ),
           const SizedBox(height: 4),
           DropdownButtonFormField<GatewayConfig>(
-            value: selected,
+            initialValue: selected,
             decoration: InputDecoration(
               border: const OutlineInputBorder(),
               enabled: enabled,
@@ -673,22 +697,27 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
                     if (_isDebugMode && _availableGateways.isNotEmpty)
                       _buildPresetRadioGroup(),
                     const SizedBox(height: 20),
-                    if (_isDebugMode && _availableGateways.isNotEmpty && _selectedPreset == GatewayPreset.custom) ...[
+                    if (_isDebugMode &&
+                        _availableGateways.isNotEmpty &&
+                        _selectedPreset == GatewayPreset.custom) ...[
                       const SizedBox(height: 8),
                       _buildGatewaySelector(
                         'Keycloak Gateway',
                         _selectedKeycloakGateway,
-                        (value) => setState(() => _selectedKeycloakGateway = value),
+                        (value) =>
+                            setState(() => _selectedKeycloakGateway = value),
                       ),
                       _buildGatewaySelector(
                         'DartWing Gateway',
                         _selectedDartWingGateway,
-                        (value) => setState(() => _selectedDartWingGateway = value),
+                        (value) =>
+                            setState(() => _selectedDartWingGateway = value),
                       ),
                       _buildGatewaySelector(
                         'Healthcare Gateway',
                         _selectedHealthcareGateway,
-                        (value) => setState(() => _selectedHealthcareGateway = value),
+                        (value) =>
+                            setState(() => _selectedHealthcareGateway = value),
                       ),
                       const SizedBox(height: 20),
                     ],

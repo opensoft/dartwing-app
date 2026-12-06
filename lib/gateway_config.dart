@@ -35,7 +35,8 @@ class GatewayConfig {
     final client = http.Client();
     try {
       return await Future.wait(
-          gateways.map((gateway) => gateway._probe(client)));
+        gateways.map((gateway) => gateway._probe(client)),
+      );
     } finally {
       client.close();
     }
@@ -58,15 +59,17 @@ class GatewayConfig {
           keycloak != null &&
           dartWing != null &&
           healthcare != null) {
-        gateways.add(GatewayConfig(
-          name: name,
-          keycloakUrl: keycloak,
-          dartWingUrl: dartWing,
-          healthcareUrl: healthcare,
-          isDefaultRelease: enabled('IS_DEFAULT_RELEASE'),
-          isDefaultDebug: enabled('IS_DEFAULT_DEBUG'),
-          isLocalContainer: enabled('IS_LOCAL_CONTAINER'),
-        ));
+        gateways.add(
+          GatewayConfig(
+            name: name,
+            keycloakUrl: keycloak,
+            dartWingUrl: dartWing,
+            healthcareUrl: healthcare,
+            isDefaultRelease: enabled('IS_DEFAULT_RELEASE'),
+            isDefaultDebug: enabled('IS_DEFAULT_DEBUG'),
+            isLocalContainer: enabled('IS_LOCAL_CONTAINER'),
+          ),
+        );
       }
     }
     if (count > 0) {
@@ -82,7 +85,8 @@ class GatewayConfig {
       ),
       GatewayConfig(
         name: 'QA',
-        keycloakUrl: 'https://qa.keycloak.dartwing.opensoft.one/realms/DartWing',
+        keycloakUrl:
+            'https://qa.keycloak.dartwing.opensoft.one/realms/DartWing',
         dartWingUrl: 'https://qa.gateway.dartwing.opensoft.one',
         healthcareUrl: 'https://qa.frappe.dartwing.opensoft.one',
         isDefaultDebug: true,

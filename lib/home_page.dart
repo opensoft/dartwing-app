@@ -10,16 +10,15 @@ import 'dart_wing/gui/widgets/base_scaffold.dart';
 import 'dart_wing_apps_routers.dart';
 
 class HomePage extends StatefulWidget {
-  HomePage({super.key, required this.pageTitle});
+  const HomePage({super.key, required this.pageTitle});
 
-  String pageTitle = '';
+  final String pageTitle;
 
   @override
-  _HomePageState createState() => _HomePageState();
+  State<HomePage> createState() => _HomePageState();
 }
 
 class _HomePageState extends State<HomePage> {
-  int? _isPressedIndex;
   final bool _loadingOverlayEnabled = false;
 
   List<Widget> _tabs() {
@@ -51,7 +50,12 @@ class _HomePageState extends State<HomePage> {
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
-        Expanded(child: SvgPicture.asset('lib/dart_wing/gui/images/dart_wing_icon.svg', alignment: Alignment.center)),
+        Expanded(
+          child: SvgPicture.asset(
+            'lib/dart_wing/gui/images/dart_wing_icon.svg',
+            alignment: Alignment.center,
+          ),
+        ),
       ],
     );
   }
@@ -99,14 +103,18 @@ class _HomePageState extends State<HomePage> {
               icon: Icons.account_circle_outlined,
               label: 'Personal Info',
               onTap: () {
-                Navigator.of(context).pushNamed(DartWingAppsRouters.personalInfoPage);
+                Navigator.of(
+                  context,
+                ).pushNamed(DartWingAppsRouters.personalInfoPage);
               },
             ),
             SidebarXItem(
               icon: Icons.people_alt,
               label: 'Organizations',
               onTap: () {
-                Navigator.of(context).pushNamed(BaseAppsRouters.organizationsListPage);
+                Navigator.of(
+                  context,
+                ).pushNamed(BaseAppsRouters.organizationsListPage);
               },
             ),
           ],
@@ -114,7 +122,14 @@ class _HomePageState extends State<HomePage> {
           body: SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(10),
-              child: TabBarView(children: [_appsTab(), _scannerTab(), _settingsTab(), _notificationsTab()]),
+              child: TabBarView(
+                children: [
+                  _appsTab(),
+                  _scannerTab(),
+                  _settingsTab(),
+                  _notificationsTab(),
+                ],
+              ),
             ),
           ),
         ),

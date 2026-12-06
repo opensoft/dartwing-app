@@ -112,7 +112,7 @@ class AuthService {
         ),
       );
 
-      if (response == null || response.accessToken == null) {
+      if (response.accessToken == null) {
         return false;
       }
 
