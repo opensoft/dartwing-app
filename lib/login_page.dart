@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:io';
 
 import 'package:dart_wing_mobile/dart_wing_apps_routers.dart';
@@ -42,6 +43,7 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
   GatewayConfig? _selectedHealthcareGateway;
   GatewayConfig? _activeGateway;
   final bool _isDebugMode = !bool.fromEnvironment('dart.vm.product');
+  bool _isLoadingGateways = true;
   GatewayPreset _selectedPreset = GatewayPreset.local;
 
   // Gateway availability
@@ -250,7 +252,14 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
   }
 
   Future<void> _loadGateways() async {
-    final gateways = await GatewayConfig.load();
+    final List<GatewayConfig> gateways;
+    try {
+      gateways = await GatewayConfig.load();
+    } finally {
+      if (mounted) {
+        setState(() => _isLoadingGateways = false);
+      }
+    }
     if (!mounted) {
       return;
     }
@@ -510,61 +519,34 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
     final textColor = isAvailable ? Colors.green[700] : Colors.red[700];
     final iconColor = isAvailable ? Colors.green : Colors.red;
 
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(
-          isAvailable ? Icons.check_circle_outline : Icons.cancel_outlined,
-          size: 16,
-          color: iconColor,
-        ),
-        const SizedBox(width: 4),
-        Text(serviceName, style: TextStyle(fontSize: 12, color: textColor)),
-      ],
+    return Semantics(
+      label: '$serviceName ${isAvailable ? 'reachable' : 'unreachable'}',
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            isAvailable ? Icons.check_circle_outline : Icons.cancel_outlined,
+            size: 16,
+            color: iconColor,
+          ),
+          const SizedBox(width: 4),
+          Text(serviceName, style: TextStyle(fontSize: 12, color: textColor)),
+        ],
+      ),
     );
   }
 
   Widget _buildPresetRadioGroup() {
-    // Get gateway configs for each preset
-    final productionGateway = _availableGateways.firstWhere(
-      (g) => g.isDefaultRelease,
-      orElse: () => GatewayConfig(
-        name: 'Production',
-        keycloakUrl: '',
-        dartWingUrl: '',
-        healthcareUrl: '',
-        isDartWingAvailable: true,
-        isKeycloakAvailable: true,
-        isHealthcareAvailable: true,
-      ),
-    );
-
-    final qaGateway = _availableGateways.firstWhere(
-      (g) => g.isDefaultDebug && !g.isLocalContainer,
-      orElse: () => GatewayConfig(
-        name: 'QA',
-        keycloakUrl: '',
-        dartWingUrl: '',
-        healthcareUrl: '',
-        isDartWingAvailable: true,
-        isKeycloakAvailable: true,
-        isHealthcareAvailable: true,
-      ),
-    );
-
-    final localGateway = _availableGateways.firstWhere(
-      (g) => g.isLocalContainer,
-      orElse: () => GatewayConfig(
-        name: 'Local Development',
-        keycloakUrl: '',
-        dartWingUrl: '',
-        healthcareUrl: '',
-        isLocalContainer: true,
-        isDartWingAvailable: false,
-        isKeycloakAvailable: false,
-        isHealthcareAvailable: false,
-      ),
-    );
+    final productionGateway = _availableGateways
+        .where((gateway) => gateway.isDefaultRelease)
+        .firstOrNull;
+    final qaGateway = _availableGateways
+        .where((gateway) => gateway.isDefaultDebug && !gateway.isLocalContainer)
+        .firstOrNull;
+    final localGateway = _availableGateways
+        .where((gateway) => gateway.isLocalContainer)
+        .firstOrNull;
 
     return Container(
       margin: const EdgeInsets.all(8),
@@ -740,9 +722,7 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
                   backgroundColor: Colors.orange[200],
                   minimumSize: const Size(160, 50),
                 ),
-                onPressed: () {
-                  _login();
-                },
+                onPressed: _isDebugMode && _isLoadingGateways ? null : _login,
                 child: const Text("Login", style: TextStyle(fontSize: 18)),
               ),
             ),
