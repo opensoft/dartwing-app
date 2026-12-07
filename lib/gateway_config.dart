@@ -88,7 +88,7 @@ class GatewayConfig {
         keycloakUrl:
             'https://qa.keycloak.dartwing.opensoft.one/realms/DartWing',
         dartWingUrl: 'https://qa.gateway.dartwing.opensoft.one',
-        healthcareUrl: 'https://qa.frappe.dartwing.opensoft.one',
+        healthcareUrl: 'https://frappe.dartwing.opensoft.dev',
         isDefaultDebug: true,
       ),
     ];
