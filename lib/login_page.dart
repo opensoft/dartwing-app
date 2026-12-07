@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:collection';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dart_wing_mobile/dart_wing_apps_routers.dart';
@@ -18,6 +19,7 @@ import 'dart_wing/network/dart_wing/data/user.dart';
 import 'dart_wing/network/network_clients.dart';
 import 'dart_wing/network/paper_trail.dart';
 import 'dart_wing_mobile_global.dart';
+import 'dartwing_healthcare_api.dart';
 import 'gateway_config.dart';
 
 // Gateway preset enum
@@ -83,10 +85,18 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
       );
 
       // Update auth service with selected Keycloak gateway
-      DartWingAppGlobals.authService.updateAuthConfig(
-        DartWingAppGlobals.authService.config.copyWith(
-          issuer: _selectedKeycloakGateway!.keycloakUrl,
-        ),
+      final keycloak = _selectedKeycloakGateway!.keycloakUrl;
+      final healthcare = _selectedHealthcareGateway!.healthcareUrl;
+      final auth = DartWingAppGlobals.authService;
+      final scopes = auth.config.scopes
+          .where((scope) => scope != dartwingQaHealthcareScope)
+          .toList();
+      if (keycloak == dartwingQaKeycloakIssuer &&
+          healthcare == dartwingQaHealthcareUrl) {
+        scopes.add(dartwingQaHealthcareScope);
+      }
+      auth.updateAuthConfig(
+        auth.config.copyWith(issuer: keycloak, scopes: scopes),
       );
 
       // Create a composite gateway config combining all selections
@@ -180,21 +190,23 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
       if (gateway != null) {
         final site = Globals.applicationInfo.defaultSite;
         NetworkClients.dartWingApi.init(gateway.dartWingUrl, site);
+        if (gateway.healthcareUrl == dartwingQaHealthcareUrl &&
+            NetworkClients.healthcareApi is! DartwingHealthcareApi) {
+          NetworkClients.healthcareApi = DartwingHealthcareApi(
+            NetworkClients.healthcareApi,
+          );
+        }
         NetworkClients.healthcareApi.init(gateway.healthcareUrl, site);
         NetworkClients.usersApi.init(gateway.healthcareUrl, site);
       }
 
-      if (auth.accessToken != null) {
-        PaperTrailClient.sendInfoMessageToPaperTrail(
-          "Token ${auth.accessToken}",
-        );
-      }
       if (auth.accessTokenExpiration != null) {
         PaperTrailClient.sendInfoMessageToPaperTrail(
           "New Token expires in ${auth.accessTokenExpiration}",
         );
       }
 
+      unawaited(_verifyQaHealthcare());
       User user;
       try {
         user = await NetworkClients.dartWingApi.fetchUser();
@@ -235,6 +247,51 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
       return false;
     } finally {
       _isUpdatingSession = false;
+    }
+  }
+
+  Future<void> _verifyQaHealthcare() async {
+    final healthcare = NetworkClients.healthcareApi;
+    if (!kDebugMode ||
+        healthcare.host != dartwingQaHealthcareUrl ||
+        healthcare.restClient.token.isEmpty) {
+      return;
+    }
+    const probeName = 'Dartwing QA Connectivity Probe';
+    const timeout = Duration(seconds: 8);
+    final endpoint = Uri.parse(healthcare.host).replace(
+      pathSegments: ['api', 'resource', 'Healthcare Practitioner'],
+      queryParameters: {
+        'fields': '["first_name"]',
+        'filters': '[["first_name","=","$probeName"]]',
+        'limit_page_length': '1',
+      },
+    );
+    final client = HttpClient()..connectionTimeout = timeout;
+    try {
+      final request = await client.getUrl(endpoint).timeout(timeout);
+      request.followRedirects = false;
+      healthcare.createTokenAuthNetworkHeaders().forEach(request.headers.set);
+      final response = await request.close().timeout(timeout);
+      if (response.statusCode != HttpStatus.ok) {
+        await response.drain<void>().timeout(timeout);
+        debugPrint(
+          'Dartwing QA Healthcare: ${endpoint.host} HTTP ${response.statusCode}',
+        );
+        return;
+      }
+      final data = jsonDecode(
+        await utf8.decoder.bind(response).join().timeout(timeout),
+      );
+      final rows = (data as Map<String, dynamic>)['data'] as List<dynamic>;
+      final found = rows.length == 1 && rows.single['first_name'] == probeName;
+      debugPrint(
+        'Dartwing QA Healthcare: ${endpoint.host} HTTP 200 synthetic record ${found ? 'loaded' : 'missing'}',
+      );
+    } catch (error) {
+      debugPrint('Dartwing QA Healthcare: ${error.runtimeType}');
+    } finally {
+      client.close(force: true);
     }
   }
 
@@ -429,11 +486,6 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
     _updateRestClientsToken();
     if (_hasLoadedSession) {
       final auth = DartWingAppGlobals.authService;
-      if (auth.accessToken != null) {
-        PaperTrailClient.sendInfoMessageToPaperTrail(
-          "Refreshed token ${auth.accessToken}",
-        );
-      }
       if (auth.accessTokenExpiration != null) {
         PaperTrailClient.sendInfoMessageToPaperTrail(
           "Token now expires in ${auth.accessTokenExpiration}",

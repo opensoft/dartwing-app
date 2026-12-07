@@ -1,6 +1,11 @@
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 
+const dartwingQaHealthcareUrl = 'https://frappe.dartwing.opensoft.dev';
+const dartwingQaKeycloakIssuer =
+    'https://qa.keycloak.dartwing.opensoft.one/realms/DartWing';
+const dartwingQaHealthcareScope = 'dartwing-frappe-qa';
+
 class GatewayConfig {
   const GatewayConfig({
     required this.name,
@@ -85,10 +90,9 @@ class GatewayConfig {
       ),
       GatewayConfig(
         name: 'QA',
-        keycloakUrl:
-            'https://qa.keycloak.dartwing.opensoft.one/realms/DartWing',
+        keycloakUrl: dartwingQaKeycloakIssuer,
         dartWingUrl: 'https://qa.gateway.dartwing.opensoft.one',
-        healthcareUrl: 'https://frappe.dartwing.opensoft.dev',
+        healthcareUrl: dartwingQaHealthcareUrl,
         isDefaultDebug: true,
       ),
     ];
