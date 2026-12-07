@@ -12,7 +12,7 @@ void main() {
     );
     expect(
       gateways.singleWhere((gateway) => gateway.isDefaultDebug).healthcareUrl,
-      'https://qa.frappe.dartwing.opensoft.one',
+      'https://frappe.dartwing.opensoft.dev',
     );
     expect(
       gateways.singleWhere((gateway) => gateway.isDefaultRelease).keycloakUrl,
